@@ -1,11 +1,13 @@
 "use client"
 
+import { useRouter } from "next/navigation"
 import { useEffect, useRef, useState } from "react"
 import { completeMollieOrder } from "@lib/data/cart"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
 import { Heading, Text } from "@modules/common/components/ui"
 
 export default function MollieReturn() {
+  const router = useRouter()
   const started = useRef(false)
   const [unconfirmed, setUnconfirmed] = useState(false)
 
@@ -15,10 +17,13 @@ export default function MollieReturn() {
     // A same-site action receives the strict cart cookie after the external
     // redirect and can update cookies and invalidate Next.js cache tags.
     completeMollieOrder().then(
-      (result) => { if (result === "unconfirmed") setUnconfirmed(true) },
+      (result) => {
+        if (result === "unconfirmed") setUnconfirmed(true)
+        else router.replace(result)
+      },
       () => setUnconfirmed(true),
     )
-  }, [])
+  }, [router])
 
   return (
     <div className="content-container flex flex-col items-center justify-center py-24 gap-6 text-center">

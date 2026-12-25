@@ -398,9 +398,13 @@ export async function placeOrder(cartId?: string) {
     throw new Error("No existing cart found when placing an order")
   }
 
-  const headers = {
-    ...(await getAuthHeaders()),
-  }
+  const result = await completeCart(id)
+  if (result.type === "order") redirect(result.path)
+  return result.cart
+}
+
+async function completeCart(id: string) {
+  const headers = await getAuthHeaders()
 
   const cartRes = await sdk.store.cart
     .complete(id, {}, headers)
@@ -419,10 +423,10 @@ export async function placeOrder(cartId?: string) {
     revalidateTag(orderCacheTag)
 
     await removeCartId()
-    redirect(`/${countryCode}/order/${cartRes?.order.id}/confirmed`)
+    return { type: "order" as const, path: `/${countryCode}/order/${cartRes.order.id}/confirmed` }
   }
 
-  return cartRes.cart
+  return { type: "cart" as const, cart: cartRes.cart }
 }
 
 /**
@@ -472,7 +476,6 @@ export async function listCartOptions() {
   })
 }
 
-
 // Only complete the current browser's Mollie cart, never a manual/test payment.
 export async function completeMollieOrder() {
   const id = await getCartId()
@@ -489,6 +492,6 @@ export async function completeMollieOrder() {
   if (sessions.length !== 1 || sessions[0].provider_id !== "pp_mollie_mollie") {
     return "unconfirmed"
   }
-  await placeOrder(id)
-  return "unconfirmed"
+  const result = await completeCart(id)
+  return result.type === "order" ? result.path : "unconfirmed"
 }
