@@ -479,7 +479,7 @@ export async function listCartOptions() {
 // Only complete the current browser's Mollie cart, never a manual/test payment.
 export async function completeMollieOrder() {
   const id = await getCartId()
-  if (!id) return "unconfirmed"
+  if (!id) return "missing-session"
   const { cart } = await sdk.client.fetch<HttpTypes.StoreCartResponse>(
     `/store/carts/${id}`,
     {
@@ -490,7 +490,7 @@ export async function completeMollieOrder() {
   )
   const sessions = cart.payment_collection?.payment_sessions ?? []
   if (sessions.length !== 1 || sessions[0].provider_id !== "pp_mollie_mollie") {
-    return "unconfirmed"
+    return "missing-session"
   }
   const result = await completeCart(id)
   return result.type === "order" ? result.path : "unconfirmed"

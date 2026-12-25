@@ -35,6 +35,12 @@ pnpm --filter @dtc/backend build
 pnpm --filter @dtc/storefront build
 ```
 
+## Hersteltest PostgreSQL
+
+Gebruik het pad uit de details van een geslaagde back-up in Coolify. Voer op de Docker-host vanuit de repository `sh scripts/check-postgres-backup.sh /pad/naar/backup.dmp` uit met een vertrouwde Medusa-dump. De lokale image `postgres:16-alpine` moet aanwezig zijn. De test gebruikt een tijdelijke database zonder netwerk, met 300 MB ruimte voor de uitgepakte database en transactielog. Controleer bij groei van de database of die limiet nog volstaat.
+
+Controleer de aantallen tabellen, producten en regio’s en de melding `RESTORE_OK`. De test controleert ook op ongeldige indexen. Rollen, rechten en bestanden in MinIO vallen buiten deze test. De lokale back-ups blijven kwetsbaar bij verlies van de server.
+
 ## Mollie
 
 Gebruik runtimevariabelen op de backend. Bewaar sleutels uitsluitend in de daarvoor bestemde geheime configuratie.
