@@ -28,7 +28,7 @@ const questions = [
   },
   {
     question: "Kan ik mijn bestelling terugsturen?",
-    answer: `Ja, meld het tot ${POLICY.withdrawalDays} dagen na ontvangst via "Overeenkomst herroepen" onderaan de site. Je hoeft geen reden te geven.`,
+    answer: `Ja, meld het tot ${POLICY.withdrawalDays} dagen na ontvangst via "Overeenkomst herroepen" onderaan de site. Je hoeft geen reden te geven en wij betalen het terugsturen.`,
   },
   {
     question: "Waar kan ik terecht met een vraag over mijn bestelling?",

@@ -38,7 +38,7 @@ export default function TermsPage() {
       <h2>5. Bedenktijd</h2>
       <p>
         Je kunt je aankoop zonder reden terugdraaien tot {POLICY.withdrawalDays}{" "}
-        dagen na ontvangst. Hoe dat werkt, lees je bij{" "}
+        dagen na ontvangst. {POLICY.returnCosts} Hoe dat werkt, lees je bij{" "}
         <LocalizedClientLink href="/verzenden-en-retourneren">
           Verzenden en retourneren
         </LocalizedClientLink>
@@ -48,8 +48,12 @@ export default function TermsPage() {
       <p>
         Een product moet doen wat je ervan mag verwachten. Is dat niet zo, dan
         heb je recht op reparatie, een nieuw product of je geld terug, zoals de
-        wet dat regelt. Extra garantie op een product komt bovenop die rechten
-        en neemt ze nooit weg.
+        wet dat regelt.
+      </p>
+      <p>
+        {POLICY.warranty} Staat er bij een product een langere garantie, dan
+        geldt die. Garantie komt bovenop je wettelijke rechten en neemt ze nooit
+        weg, ook niet na dat jaar.
       </p>
       <h2>7. Veilig gebruik</h2>
       <p>

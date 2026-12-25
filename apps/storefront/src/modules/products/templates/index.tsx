@@ -95,11 +95,13 @@ export default function ProductTemplate({
           <ul className="spd-product-promises">
             <li>{POLICY.delivery}</li>
             <li>
-              Tot {POLICY.withdrawalDays} dagen na ontvangst terug te sturen.{" "}
+              Tot {POLICY.withdrawalDays} dagen na ontvangst gratis terug te
+              sturen.{" "}
               <LocalizedClientLink href="/verzenden-en-retourneren">
                 Zo werkt het
               </LocalizedClientLink>
             </li>
+            <li>{POLICY.warranty}</li>
           </ul>
           <LocalizedClientLink href="/#keuzehulp" className="spd-text-link">
             Waar moet je op letten? <ArrowRight aria-hidden="true" />

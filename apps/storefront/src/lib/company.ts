@@ -9,14 +9,13 @@ export const COMPANY = {
   email: "info@smartpowerdeals.nl",
   kvk: "92124232",
   vatId: "NL004937962B32",
-  // TODO vóór livegang: vestigingsadres is wettelijk verplicht.
-  address: null as string | null,
+  address: "Stephensonweg 16e, 4207 HB Gorinchem",
 }
 
 export const POLICY = {
   delivery: "Voor 22:00 besteld, binnen 1 tot 2 werkdagen in huis.",
   withdrawalDays: 14,
-  // TODO vóór livegang: wie betaalt het terugsturen, en hoeveel kost het
-  // ongeveer? Zolang dit leeg is, belooft de site er niets over.
-  returnCosts: null as string | null,
+  returnCosts:
+    "Meld je je retour binnen de bedenktijd? Dan betalen wij het terugsturen.",
+  warranty: "Je krijgt 1 jaar garantie op al onze producten.",
 }

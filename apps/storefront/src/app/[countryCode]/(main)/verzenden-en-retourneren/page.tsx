@@ -48,16 +48,16 @@ export default function ShippingReturnsPage() {
           hebben, of tot je laat zien dat je het hebt verstuurd.
         </li>
       </ol>
-      {POLICY.returnCosts && (
-        <>
-          <h2>Kosten van terugsturen</h2>
-          <p>{POLICY.returnCosts}</p>
-        </>
-      )}
+      <h2>Kosten van terugsturen</h2>
+      <p>{POLICY.returnCosts}</p>
       <p>
         Je mag het product bekijken en proberen zoals in een winkel. Heb je het
         meer gebruikt dan nodig was? Dan mogen we een deel van de waarde
         inhouden.
+      </p>
+      <h2>Garantie</h2>
+      <p>
+        {POLICY.warranty} Je wettelijke rechten blijven daarnaast altijd gelden.
       </p>
       <h2>Is je product kapot of klopt het niet?</h2>
       <p>
