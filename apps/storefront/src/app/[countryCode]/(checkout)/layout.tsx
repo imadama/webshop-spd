@@ -34,6 +34,10 @@ export default function CheckoutLayout({
       <div data-testid="checkout-container">{children}</div>
       <footer className="spd-checkout-footer spd-container">
         <span>© {new Date().getFullYear()} SmartPowerDeals</span>
+        <LocalizedClientLink href="/voorwaarden">
+          Voorwaarden
+        </LocalizedClientLink>
+        <LocalizedClientLink href="/privacy">Privacy</LocalizedClientLink>
         <a href="mailto:info@smartpowerdeals.nl">
           Een vraag over je bestelling?
         </a>

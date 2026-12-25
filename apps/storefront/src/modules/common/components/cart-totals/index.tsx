@@ -7,12 +7,11 @@ type CartTotalsProps = {
   estimateShipping?: boolean
   totals: {
     total?: number | null
-    subtotal?: number | null
     tax_total?: number | null
     currency_code: string
-    item_subtotal?: number | null
-    shipping_subtotal?: number | null
-    discount_subtotal?: number | null
+    original_item_total?: number | null
+    original_shipping_total?: number | null
+    discount_total?: number | null
   }
 }
 
@@ -24,57 +23,60 @@ const CartTotals: React.FC<CartTotalsProps> = ({
     currency_code,
     total,
     tax_total,
-    item_subtotal,
-    shipping_subtotal,
-    discount_subtotal,
+    original_item_total,
+    original_shipping_total,
+    discount_total,
   } = totals
 
   return (
     <div>
       <div className="flex flex-col gap-y-2 txt-medium text-ui-fg-subtle ">
         <div className="flex items-center justify-between">
-          <span>Subtotaal (excl. btw)</span>
-          <span data-testid="cart-subtotal" data-value={item_subtotal || 0}>
-            {convertToLocale({ amount: item_subtotal ?? 0, currency_code })}
+          <span>Subtotaal</span>
+          <span
+            data-testid="cart-subtotal"
+            data-value={original_item_total || 0}
+          >
+            {convertToLocale({
+              amount: original_item_total ?? 0,
+              currency_code,
+            })}
           </span>
         </div>
         <div className="flex items-center justify-between">
-          <span>Verzending (excl. btw)</span>
-          <span data-testid="cart-shipping" data-value={shipping_subtotal || 0}>
+          <span>Verzending</span>
+          <span
+            data-testid="cart-shipping"
+            data-value={original_shipping_total || 0}
+          >
             {estimateShipping
               ? "Bij afrekenen"
               : convertToLocale({
-                  amount: shipping_subtotal ?? 0,
+                  amount: original_shipping_total ?? 0,
                   currency_code,
                 })}
           </span>
         </div>
-        {!!discount_subtotal && (
+        {!!discount_total && (
           <div className="flex items-center justify-between">
             <span>Korting</span>
             <span
               className="text-ui-fg-interactive"
               data-testid="cart-discount"
-              data-value={discount_subtotal || 0}
+              data-value={discount_total || 0}
             >
               -{" "}
               {convertToLocale({
-                amount: discount_subtotal ?? 0,
+                amount: discount_total ?? 0,
                 currency_code,
               })}
             </span>
           </div>
         )}
-        <div className="flex justify-between">
-          <span className="flex gap-x-1 items-center ">Btw</span>
-          <span data-testid="cart-taxes" data-value={tax_total || 0}>
-            {convertToLocale({ amount: tax_total ?? 0, currency_code })}
-          </span>
-        </div>
       </div>
       <div className="h-px w-full border-b border-gray-200 my-4" />
       <div className="flex items-center justify-between text-ui-fg-base mb-2 txt-medium ">
-        <span>Totaal</span>
+        <span>Totaal (incl. btw)</span>
         <span
           className="txt-xlarge-plus"
           data-testid="cart-total"
@@ -83,6 +85,14 @@ const CartTotals: React.FC<CartTotalsProps> = ({
           {convertToLocale({ amount: total ?? 0, currency_code })}
         </span>
       </div>
+      {!!tax_total && (
+        <div className="flex items-center justify-between txt-medium text-ui-fg-subtle">
+          <span>Waarvan btw</span>
+          <span data-testid="cart-taxes" data-value={tax_total}>
+            {convertToLocale({ amount: tax_total, currency_code })}
+          </span>
+        </div>
+      )}
       <div className="h-px w-full border-b border-gray-200 mt-4" />
     </div>
   )

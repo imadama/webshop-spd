@@ -5,6 +5,7 @@ import {
   getProductImage,
   getProductLabel,
 } from "@lib/util/catalog-presentation"
+import { POLICY } from "@lib/company"
 import { getProductPrice } from "@lib/util/get-product-price"
 import { convertToLocale } from "@lib/util/money"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
@@ -15,8 +16,9 @@ export default function Hero({
   products: HttpTypes.StoreProduct[]
 }) {
   const featured =
-    products.find((p) => p.handle === "zc-e-mini" && getProductImage(p)) ??
-    products.find((p) => p.handle && getProductImage(p))
+    products.find(
+      (p) => p.handle === "evb2-2-5m-16a3f" && getProductImage(p)
+    ) ?? products.find((p) => p.handle && getProductImage(p))
   const image = featured && getProductImage(featured)
   const price = featured && getProductPrice({ product: featured }).cheapestPrice
 
@@ -26,25 +28,28 @@ export default function Hero({
         <div className="spd-hero-copy">
           <p className="spd-eyebrow">Laden & energie</p>
           <h1 id="home-title">
-            De juiste kabel.
+            Een laadkabel die past bij je auto
             <br />
-            <span>De juiste lader.</span>
+            <span>én je laadpaal.</span>
           </h1>
           <p className="spd-hero-description">
-            Laadkabels, mobiele laders en laadpunten voor thuis en onderweg.
-            Vind wat past bij jouw situatie.
+            Weet je niet welke je nodig hebt? Mail ons je auto en je laadpaal.
+            Dan zeggen wij welke kabel past.
           </p>
           <div className="spd-hero-actions">
-            <a href="#assortiment" className="spd-button">
-              Ontdek het assortiment <ArrowRight aria-hidden="true" />
-            </a>
+            <LocalizedClientLink
+              href="/categories/laadkabels"
+              className="spd-button"
+            >
+              Bekijk laadkabels <ArrowRight aria-hidden="true" />
+            </LocalizedClientLink>
             <a href="#keuzehulp" className="spd-text-link">
-              Hulp bij kiezen <ArrowRight aria-hidden="true" />
+              Help mij kiezen <ArrowRight aria-hidden="true" />
             </a>
           </div>
           <div className="spd-hero-note">
             <span aria-hidden="true" />
-            Van losse laadkabel tot een laadpunt bij huis
+            {POLICY.delivery}
           </div>
         </div>
         {featured && image ? (

@@ -1,6 +1,17 @@
 import { Plus } from "@medusajs/icons"
+import { POLICY } from "@lib/company"
 
 const questions = [
+  {
+    question: "Heb ik een kabel van 11 of 22 kW nodig?",
+    answer:
+      "Kijk hoeveel kW je auto aankan bij een gewone laadpaal. Tot 11 kW is een 11 kW-kabel genoeg. Met een zwaardere kabel laadt je auto dan niet sneller.",
+  },
+  {
+    question: "Hoe lang moet de kabel zijn?",
+    answer:
+      "Meet van de laadpaal tot de laadklep, ook als je andersom parkeert. Neem wat extra, zodat de kabel niet strak staat.",
+  },
   {
     question: "Wat is het verschil tussen een laadkabel en een mobiele lader?",
     answer:
@@ -9,7 +20,15 @@ const questions = [
   {
     question: "Hoe weet ik of een product bij mijn auto past?",
     answer:
-      "Vergelijk de aansluiting en het ondersteunde laadvermogen met de gegevens van je auto en je laadpunt. Twijfel je? Mail ons de auto, het bouwjaar en het laadpunt dat je gebruikt via info@smartpowerdeals.nl.",
+      "De meeste nieuwe elektrische auto's in Europa hebben een Type 2-aansluiting. Sommige oudere auto's, zoals de eerste Nissan Leaf, hebben Type 1. Twijfel je? Mail je auto, het bouwjaar en je laadpaal naar info@smartpowerdeals.nl.",
+  },
+  {
+    question: "Wanneer heb ik mijn bestelling in huis?",
+    answer: POLICY.delivery,
+  },
+  {
+    question: "Kan ik mijn bestelling terugsturen?",
+    answer: `Ja, meld het tot ${POLICY.withdrawalDays} dagen na ontvangst via "Overeenkomst herroepen" onderaan de site. Je hoeft geen reden te geven.`,
   },
   {
     question: "Waar kan ik terecht met een vraag over mijn bestelling?",

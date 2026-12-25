@@ -1,5 +1,6 @@
 "use client"
 
+import LocalizedClientLink from "@modules/common/components/localized-client-link"
 import { Heading, Text, clx } from "@modules/common/components/ui"
 
 import PaymentButton from "../payment-button"
@@ -32,7 +33,7 @@ const Review = ({ cart }: { cart: HttpTypes.StoreCart }) => {
             "flex flex-row text-3xl-regular gap-x-2 items-baseline",
             {
               "opacity-50 pointer-events-none select-none": !isOpen,
-            },
+            }
           )}
         >
           Controleren
@@ -43,10 +44,31 @@ const Review = ({ cart }: { cart: HttpTypes.StoreCart }) => {
           <div className="flex items-start gap-x-1 w-full mb-6">
             <div className="w-full">
               <Text className="txt-medium-plus text-ui-fg-base mb-1">
-                Door op de knop te klikken bevestig je dat je onze algemene
-                voorwaarden, verkoopvoorwaarden en het retourbeleid hebt gelezen
-                en geaccepteerd, en dat je het privacybeleid van SmartPowerDeals
-                hebt gelezen.
+                Met je bestelling ga je akkoord met onze{" "}
+                <LocalizedClientLink
+                  href="/voorwaarden"
+                  target="_blank"
+                  className="underline"
+                >
+                  algemene voorwaarden
+                </LocalizedClientLink>
+                . Lees ook hoe{" "}
+                <LocalizedClientLink
+                  href="/verzenden-en-retourneren"
+                  target="_blank"
+                  className="underline"
+                >
+                  verzenden en retourneren
+                </LocalizedClientLink>{" "}
+                werkt en hoe we omgaan met je{" "}
+                <LocalizedClientLink
+                  href="/privacy"
+                  target="_blank"
+                  className="underline"
+                >
+                  privacy
+                </LocalizedClientLink>
+                .
               </Text>
             </div>
           </div>

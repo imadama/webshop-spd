@@ -16,9 +16,14 @@ export default function ProductsPreview({
   products: HttpTypes.StoreProduct[]
 }) {
   const illustrated = products.filter(
-    (product) => product.handle && getProductImage(product),
+    (product) => product.handle && getProductImage(product)
   )
   const selection: HttpTypes.StoreProduct[] = []
+  // Laadkabels voorop, daarna de mobiele lader.
+  for (const handle of ["evb2-2-5m-16a3f", "ev2-2-8m-16a3f", "zc-e-mini"]) {
+    const product = illustrated.find((p) => p.handle === handle)
+    if (product) selection.push(product)
+  }
   for (const handle of [
     "laadkabels",
     "thuisladers",
@@ -26,8 +31,9 @@ export default function ProductsPreview({
     "thuisbatterijen",
   ]) {
     const product = illustrated.find((p) =>
-      p.categories?.some((category) => category.handle === handle),
+      p.categories?.some((category) => category.handle === handle)
     )
+    if (selection.length >= 4) break
     if (product && !selection.some((p) => p.id === product.id))
       selection.push(product)
   }

@@ -33,7 +33,7 @@ const CartDropdown = ({
       return acc + item.quantity
     }, 0) || 0
 
-  const subtotal = cartState?.subtotal ?? 0
+  const subtotal = cartState?.item_total ?? 0
   const itemRef = useRef<number>(totalItems || 0)
 
   const timedOpen = () => {
@@ -87,7 +87,9 @@ const CartDropdown = ({
           className="spd-cart-link"
           href="/cart"
           data-testid="nav-cart-link"
-          aria-label={`Winkelwagen, ${totalItems} ${totalItems === 1 ? "artikel" : "artikelen"}`}
+          aria-label={`Winkelwagen, ${totalItems} ${
+            totalItems === 1 ? "artikel" : "artikelen"
+          }`}
         >
           <ShoppingBag aria-hidden="true" />
           <span className="spd-cart-label">Winkelwagen</span>
@@ -183,7 +185,7 @@ const CartDropdown = ({
                 <div className="p-4 flex flex-col gap-y-4 text-small-regular">
                   <div className="flex items-center justify-between">
                     <span className="text-ui-fg-base font-semibold">
-                      Subtotaal <span className="font-normal">(excl. btw)</span>
+                      Subtotaal <span className="font-normal">(incl. btw)</span>
                     </span>
                     <span
                       className="text-large-semi"

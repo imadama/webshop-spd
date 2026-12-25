@@ -3,21 +3,27 @@ import { HttpTypes } from "@medusajs/types"
 const categoryLabels: Record<string, { label: string; description: string }> = {
   laadkabels: {
     label: "Laadkabels",
-    description: "Voor laden aan een laadpunt",
+    description: "Voor een laadpaal zonder vaste kabel",
   },
   thuisladers: {
     label: "Mobiele laders",
-    description: "Een lader om mee te nemen",
+    description: "Laden via een stopcontact of krachtstroom",
   },
-  laadpaal: { label: "Laadpalen", description: "Een vast laadpunt bij huis" },
-  laadpalen: { label: "Laadpalen", description: "Een vast laadpunt bij huis" },
+  laadpaal: {
+    label: "Laadpalen",
+    description: "Een vaste laadplek bij je huis",
+  },
+  laadpalen: {
+    label: "Laadpalen",
+    description: "Een vaste laadplek bij je huis",
+  },
   verloopkabels: {
     label: "Adapters",
-    description: "Voor verschillende aansluitingen",
+    description: "Controleer eerst welke stekker je nodig hebt",
   },
   thuisbatterijen: {
     label: "Thuisbatterijen",
-    description: "Energie opslaan voor thuis",
+    description: "Bewaar je zonnestroom voor later",
   },
 }
 

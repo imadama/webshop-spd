@@ -1,11 +1,13 @@
 import { ArrowRight } from "@medusajs/icons"
 import { listCategories } from "@lib/data/categories"
 import { getCategoryPresentation } from "@lib/util/catalog-presentation"
+import { COMPANY } from "@lib/company"
+import CompanyDetails from "@modules/content/components/company-details"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
 
 export default async function Footer() {
   const categories = (await listCategories()).filter(
-    (c) => !c.parent_category && c.handle,
+    (c) => !c.parent_category && c.handle
   )
   return (
     <footer className="spd-footer">
@@ -48,20 +50,35 @@ export default async function Footer() {
                 </LocalizedClientLink>
               </li>
               <li>
-                <a href="mailto:info@smartpowerdeals.nl">
-                  info@smartpowerdeals.nl <ArrowRight aria-hidden="true" />
-                </a>
+                <LocalizedClientLink href="/contact">
+                  Contact
+                </LocalizedClientLink>
+              </li>
+              <li>
+                <LocalizedClientLink href="/verzenden-en-retourneren">
+                  Verzenden en retourneren
+                </LocalizedClientLink>
+              </li>
+              <li>
+                <LocalizedClientLink href="/herroepen">
+                  Overeenkomst herroepen
+                </LocalizedClientLink>
               </li>
             </ul>
-            <p>
-              Vragen over een product, je bestelling
-              <br />
-              of een retour? Mail ons gerust.
-            </p>
+          </div>
+          <div>
+            <h2>Onze gegevens</h2>
+            <CompanyDetails />
           </div>
         </div>
         <div className="spd-footer-bottom">
-          <span>© {new Date().getFullYear()} SmartPowerDeals</span>
+          <span>
+            © {new Date().getFullYear()} {COMPANY.name}
+          </span>
+          <LocalizedClientLink href="/voorwaarden">
+            Algemene voorwaarden
+          </LocalizedClientLink>
+          <LocalizedClientLink href="/privacy">Privacy</LocalizedClientLink>
           <LocalizedClientLink href="/store">
             Bekijk alle producten <ArrowRight aria-hidden="true" />
           </LocalizedClientLink>
