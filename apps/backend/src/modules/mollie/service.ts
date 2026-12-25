@@ -66,19 +66,51 @@ class MollieProviderService extends AbstractPaymentProvider<Options> {
   }
 
   private formatAmount(amount: number, currencyCode: string) {
+    // Medusa v2 and Mollie both use major units for EUR.
+    if (
+      !Number.isFinite(amount) ||
+      amount <= 0 ||
+      Number(amount.toFixed(2)) !== amount
+    ) {
+      throw new MedusaError(
+        MedusaError.Types.INVALID_DATA,
+        "Invalid Mollie amount"
+      )
+    }
     return {
       currency: currencyCode.toUpperCase(),
-      value: (amount / 100).toFixed(2),
+      value: amount.toFixed(2),
     }
   }
 
-  private parseAmount(value: string): number {
-    return Math.round(parseFloat(value) * 100)
+  private verifyPayment(
+    payment: {
+      id: string
+      amount: { value: string; currency: string }
+      metadata?: unknown
+    },
+    data?: Record<string, unknown>
+  ) {
+    const sessionId = (payment.metadata as { session_id?: string } | null)
+      ?.session_id
+    if (
+      !sessionId ||
+      sessionId !== data?.session_id ||
+      payment.id !== data.id ||
+      payment.amount.value !== data.expected_value ||
+      payment.amount.currency !== data.expected_currency
+    ) {
+      throw new MedusaError(
+        MedusaError.Types.INVALID_DATA,
+        "Mollie payment does not match session"
+      )
+    }
   }
 
   private mapStatus(status: PaymentStatus): PaymentSessionStatus {
     switch (status) {
       case PaymentStatus.paid:
+        return PaymentSessionStatus.CAPTURED
       case PaymentStatus.authorized:
         return PaymentSessionStatus.AUTHORIZED
       case PaymentStatus.canceled:
@@ -95,23 +127,34 @@ class MollieProviderService extends AbstractPaymentProvider<Options> {
   async initiatePayment(
     input: InitiatePaymentInput
   ): Promise<InitiatePaymentOutput> {
-    const { amount, currency_code, data, context } = input
+    const { amount, currency_code, data } = input
     const numericAmount =
-      typeof amount === "object" ? Number((amount as BigNumber).numeric) : Number(amount)
+      typeof amount === "object"
+        ? Number((amount as BigNumber).numeric)
+        : Number(amount)
 
-    const sessionId = (data as Record<string, unknown> | undefined)?.session_id as string | undefined
+    const sessionId = (data as Record<string, unknown> | undefined)
+      ?.session_id as string | undefined
 
+    if (!sessionId)
+      throw new MedusaError(
+        MedusaError.Types.INVALID_DATA,
+        "Missing payment session"
+      )
+    const expected = this.formatAmount(numericAmount, currency_code)
     const payment = await this.client_.payments.create({
-      amount: this.formatAmount(numericAmount, currency_code),
-      description: `SmartPowerDeals order ${sessionId ?? context?.idempotency_key ?? "checkout"}`,
+      amount: expected,
+      description: `SmartPowerDeals order ${sessionId}`,
       redirectUrl:
         this.options_.redirectUrl ||
         process.env.MOLLIE_REDIRECT_URL ||
-        process.env.STORE_CORS?.split(",")[0] ||
-        "https://smartpowerdeals.nl",
+        new URL(
+          "/order/mollie-return",
+          process.env.STORE_CORS?.split(",")[0] || "https://smartpowerdeals.nl"
+        ).href,
       webhookUrl: this.options_.webhookUrl,
       metadata: {
-        session_id: sessionId ?? null,
+        session_id: sessionId,
       },
     })
 
@@ -120,6 +163,8 @@ class MollieProviderService extends AbstractPaymentProvider<Options> {
       data: {
         id: payment.id,
         status: payment.status,
+        expected_value: expected.value,
+        expected_currency: expected.currency,
         checkout_url: payment._links?.checkout?.href,
         session_id: sessionId,
       },
@@ -131,9 +176,10 @@ class MollieProviderService extends AbstractPaymentProvider<Options> {
   ): Promise<AuthorizePaymentOutput> {
     const id = input.data?.id as string
     const payment = await this.client_.payments.get(id)
+    this.verifyPayment(payment, input.data)
     return {
       status: this.mapStatus(payment.status),
-      data: { id: payment.id, status: payment.status },
+      data: { ...input.data, id: payment.id, status: payment.status },
     }
   }
 
@@ -143,12 +189,17 @@ class MollieProviderService extends AbstractPaymentProvider<Options> {
     // Mollie payments are auto-captured for iDEAL/cards. Just retrieve.
     const id = input.data?.id as string
     const payment = await this.client_.payments.get(id)
-    return { data: { id: payment.id, status: payment.status } }
+    this.verifyPayment(payment, input.data)
+    if (payment.status !== PaymentStatus.paid) {
+      throw new MedusaError(
+        MedusaError.Types.NOT_ALLOWED,
+        "Mollie payment has not been captured"
+      )
+    }
+    return { data: { ...input.data, status: payment.status } }
   }
 
-  async cancelPayment(
-    input: CancelPaymentInput
-  ): Promise<CancelPaymentOutput> {
+  async cancelPayment(input: CancelPaymentInput): Promise<CancelPaymentOutput> {
     const id = input.data?.id as string
     try {
       const payment = await this.client_.payments.get(id)
@@ -157,14 +208,14 @@ class MollieProviderService extends AbstractPaymentProvider<Options> {
       }
       return { data: { id, status: "canceled" } }
     } catch (e) {
-      this.logger_.error(`Mollie cancel failed for ${id}: ${(e as Error).message}`)
+      this.logger_.error(
+        `Mollie cancel failed for ${id}: ${(e as Error).message}`
+      )
       return { data: input.data ?? {} }
     }
   }
 
-  async deletePayment(
-    input: DeletePaymentInput
-  ): Promise<DeletePaymentOutput> {
+  async deletePayment(input: DeletePaymentInput): Promise<DeletePaymentOutput> {
     return this.cancelPayment(input as CancelPaymentInput)
   }
 
@@ -173,15 +224,14 @@ class MollieProviderService extends AbstractPaymentProvider<Options> {
   ): Promise<GetPaymentStatusOutput> {
     const id = input.data?.id as string
     const payment = await this.client_.payments.get(id)
+    this.verifyPayment(payment, input.data)
     return {
       status: this.mapStatus(payment.status),
-      data: { id: payment.id, status: payment.status },
+      data: { ...input.data, id: payment.id, status: payment.status },
     }
   }
 
-  async refundPayment(
-    input: RefundPaymentInput
-  ): Promise<RefundPaymentOutput> {
+  async refundPayment(input: RefundPaymentInput): Promise<RefundPaymentOutput> {
     const id = input.data?.id as string
     const payment = await this.client_.payments.get(id)
     const numericAmount =
@@ -194,7 +244,12 @@ class MollieProviderService extends AbstractPaymentProvider<Options> {
       amount: this.formatAmount(numericAmount, payment.amount.currency),
     })
     return {
-      data: { id: payment.id, refund_id: refund.id, status: refund.status },
+      data: {
+        ...input.data,
+        id: payment.id,
+        refund_id: refund.id,
+        status: refund.status,
+      },
     }
   }
 
@@ -206,9 +261,7 @@ class MollieProviderService extends AbstractPaymentProvider<Options> {
     return { data: { id: payment.id, status: payment.status } }
   }
 
-  async updatePayment(
-    input: UpdatePaymentInput
-  ): Promise<UpdatePaymentOutput> {
+  async updatePayment(input: UpdatePaymentInput): Promise<UpdatePaymentOutput> {
     // Mollie does not allow editing amount on an existing payment.
     // Initiate a fresh one with the new amount.
     return this.initiatePayment(input as InitiatePaymentInput)
@@ -230,11 +283,14 @@ class MollieProviderService extends AbstractPaymentProvider<Options> {
 
     try {
       const payment = await this.client_.payments.get(id)
-      const sessionId = (payment.metadata as Record<string, string> | null)
-        ?.session_id ?? ""
-      const amount = new BigNumber(this.parseAmount(payment.amount.value))
+      const sessionId =
+        (payment.metadata as Record<string, string> | null)?.session_id ?? ""
+      if (!sessionId) return { action: "not_supported" }
+      const amount = new BigNumber(payment.amount.value)
 
       switch (payment.status) {
+        // Cart completion calls authorizePayment, which records paid as CAPTURED.
+        // Asking the workflow to capture again would duplicate that step.
         case PaymentStatus.paid:
         case PaymentStatus.authorized:
           return {
@@ -258,10 +314,7 @@ class MollieProviderService extends AbstractPaymentProvider<Options> {
       this.logger_.error(
         `Mollie webhook lookup failed for ${id}: ${(e as Error).message}`
       )
-      return {
-        action: "failed",
-        data: { session_id: "", amount: new BigNumber(0) },
-      }
+      throw e
     }
   }
 }

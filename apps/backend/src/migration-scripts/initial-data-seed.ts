@@ -64,6 +64,9 @@ export default async function initial_data_seed({
     },
   });
 
+  if (process.env.SPD_STAGING === "true") {
+    logger.info(`Staging storefront publishable key: ${publishableApiKey.token}`);
+  }
   await linkSalesChannelsToApiKeyWorkflow(container).run({
     input: {
       id: publishableApiKey.id,
@@ -102,7 +105,7 @@ export default async function initial_data_seed({
           name: "Nederland & België",
           currency_code: "eur",
           countries,
-          payment_providers: ["pp_system_default", "pp_mollie_mollie"],
+          payment_providers: process.env.SPD_STAGING === "true" ? ["pp_mollie_mollie"] : ["pp_system_default", "pp_mollie_mollie"],
         },
       ],
     },
@@ -321,7 +324,7 @@ export default async function initial_data_seed({
               sku: "SPD-SMARTPLUG-WIT",
               options: { Uitvoering: "Wit" },
               prices: [
-                { amount: 1299, currency_code: "eur" },
+                { amount: 12.99, currency_code: "eur" },
               ],
             },
             {
@@ -329,7 +332,7 @@ export default async function initial_data_seed({
               sku: "SPD-SMARTPLUG-ZWT",
               options: { Uitvoering: "Zwart" },
               prices: [
-                { amount: 1299, currency_code: "eur" },
+                { amount: 12.99, currency_code: "eur" },
               ],
             },
           ],
@@ -358,7 +361,7 @@ export default async function initial_data_seed({
               sku: "SPD-GAN65-WIT",
               options: { Kleur: "Wit" },
               prices: [
-                { amount: 2999, currency_code: "eur" },
+                { amount: 29.99, currency_code: "eur" },
               ],
             },
             {
@@ -366,7 +369,7 @@ export default async function initial_data_seed({
               sku: "SPD-GAN65-ZWT",
               options: { Kleur: "Zwart" },
               prices: [
-                { amount: 2999, currency_code: "eur" },
+                { amount: 29.99, currency_code: "eur" },
               ],
             },
           ],
@@ -395,7 +398,7 @@ export default async function initial_data_seed({
               sku: "SPD-QI2-WIT",
               options: { Kleur: "Wit" },
               prices: [
-                { amount: 1999, currency_code: "eur" },
+                { amount: 19.99, currency_code: "eur" },
               ],
             },
             {
@@ -403,7 +406,7 @@ export default async function initial_data_seed({
               sku: "SPD-QI2-ZWT",
               options: { Kleur: "Zwart" },
               prices: [
-                { amount: 1999, currency_code: "eur" },
+                { amount: 19.99, currency_code: "eur" },
               ],
             },
           ],
@@ -420,12 +423,14 @@ export default async function initial_data_seed({
           weight: 200,
           status: ProductStatus.PUBLISHED,
           shipping_profile_id: shippingProfile.id,
+          options: [{ title: "Verpakking", values: ["2-pack"] }],
           variants: [
             {
               title: "2-pack",
+              options: { Verpakking: "2-pack" },
               sku: "SPD-LEDLAMP-E27-2PK",
               prices: [
-                { amount: 2499, currency_code: "eur" },
+                { amount: 24.99, currency_code: "eur" },
               ],
             },
           ],

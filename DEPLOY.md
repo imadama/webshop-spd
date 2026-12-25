@@ -1,95 +1,56 @@
-# Coolify deploy — SmartPowerDeals
+# SmartPowerDeals op Coolify
 
-Status na de bootstrap-sessie: alle resources staan klaar, env vars gezet, GitHub deploy key gekoppeld. Je hoeft alleen nog 3 dingen handmatig in te stellen voordat je voor het eerst kunt deployen.
+## Productie
 
-## Resources op Coolify
+Open via Tailscale het project SmartPowerDeals en kies `production`.
+Controleer vóór een wijziging de namen en UUID's. Deze waarden zijn op 25 december 2026 in Coolify gecontroleerd.
 
-Project **SmartPowerDeals** (UUID `ewckgs0c4go808wwgo8go8sw`) op de localhost server.
+| Onderdeel | UUID | Configuratie |
+| --- | --- | --- |
+| SmartPowerDeals | `msk4s88wkscwg4ggggc8sskc` | Project |
+| production | `lko4gwc0g0gsw88w88g8ko4g` | Omgeving |
+| smartpowerdeals-backend | `g8sw4c4cckwgwoosws44wccs` | `/apps/backend/Dockerfile`, poort 9000 |
+| smartpowerdeals-storefront | `d8ow0ss4o4skggsw8cokwgkk` | `/apps/storefront/Dockerfile`, poort 8000 |
+| smartpowerdeals-minio | `g0ggs00s4wwcg0oko4cc8wc8` | S3 via files.smartpowerdeals.nl |
+| spd-postgres | `xk40g0okscokk0g00wwgkoos` | Database medusa |
 
-| Resource | UUID | Type | Status |
-| --- | --- | --- | --- |
-| smartpowerdeals-postgres | `z0wg4k0sg48koc80skkcgs0c` | Postgres 16 | running |
-| smartpowerdeals-redis | `a8woswwc4gk4w4c0404gkg8k` | Redis 7 | running |
-| smartpowerdeals-minio | `oo0owc8sg0ogc844wcc4wwk8` | MinIO service | created (deploy needed) |
-| smartpowerdeals-backend | `xk88gkswckw4kg808s8o0sgc` | Application | created (deploy needed) |
-| smartpowerdeals-storefront | `gggkscg4gs8cc8osoccsossw` | Application | created (deploy needed) |
+Beide apps gebruiken de repository `imadama/webshop-spd` met de repositoryroot als buildcontext. Coolify staat op ‘Deploy on push (webhooks)’ voor `main`. Een push kan dus beide apps uitrollen. Controleer de webhookaflevering en de commit per app in Deployment Logs voordat je handmatig opnieuw deployt.
 
-## Wat je nog moet doen
+De backend heeft een `REDIS_URL`. Redis staat niet als afzonderlijke resource in dit project. Controleer vanuit de backend of de geconfigureerde Redis bereikbaar is met een geauthenticeerde PING. Houd het adres en wachtwoord uit logs. Maak geen tweede Redis aan zonder de bestaande verbinding te controleren.
 
-### 1. DNS-records in Cloudflare voor `smartpowerdeals.nl`
+## Voor een release
 
-Voeg deze A-records toe in Cloudflare:
+1. Controleer in `spd-postgres → Backups` de laatste geslaagde back-up. De lokale planning is dagelijks om 02.17 UTC met maximaal 14 kopieën. Maak vóór migraties een extra back-up en controleer het resultaat. Test herstel in een afzonderlijke database. Externe opslag vereist een gevalideerde privébestemming. Gebruik hiervoor geen publieke productbucket.
+2. Controleer de certificaten van smartpowerdeals.nl, www.smartpowerdeals.nl, app.smartpowerdeals.nl en files.smartpowerdeals.nl. Controleer bij mislukte vernieuwing de ACME-regels in de proxylogs. De gedeelde Traefik-proxy heeft zowel een Cloudflare DNS-resolver als een HTTP-resolver. Wijzigingen aan de gedeelde proxy kunnen andere projecten raken.
+3. Installeer vanuit de root met `pnpm install --frozen-lockfile` en pnpm 10.16.1. Voer de controles hieronder uit. Gebruik geïsoleerde testdiensten, een geldige publiceerbare Medusa-sleutel voor de testomgeving en een Mollie-testsleutel.
+4. Controleer het productbedrag, verzendkosten en btw in de winkelmand, in Mollie en op de order. Medusa v2 en Mollie gebruiken beide euro's. Controleer bestaande catalogusprijzen vóór ingebruikname. Wijzig bestaande orders of prijzen nooit automatisch.
+5. Test een geslaagde en een geannuleerde betaling, een herhaalde webhook en een gedeeltelijke terugbetaling. Controleer dat per betaalde winkelmand precies één order ontstaat. Rond openstaande oude betalingssessies eerst af of laat de klant een nieuwe sessie starten. Oude sessies zonder verwachte waarde en valuta worden geweigerd.
 
-| Type | Name | Content | Proxy |
-| --- | --- | --- | --- |
-| A | `@` (smartpowerdeals.nl) | `185.96.45.63` | DNS only (grijze wolk) |
-| A | `www` | `185.96.45.63` | DNS only |
-| A | `app` | `185.96.45.63` | DNS only |
-| A | `files` | `185.96.45.63` | DNS only |
-
-**Belangrijk**: zet de Cloudflare proxy uit (DNS only / grijze wolk), anders breekt de Let's Encrypt DNS-challenge die Traefik gebruikt — dezelfde opzet als bij `energx.nl`.
-
-### 2. Dockerfile-locatie instellen per app (Coolify UI)
-
-Coolify weet nog niet waar de Dockerfiles staan in de monorepo. Doe dit in de UI:
-
-**smartpowerdeals-backend**:
-1. Open de app in Coolify → tabblad **Configuration → Build**
-2. Bij *Dockerfile Location* → vul in: `/apps/backend/Dockerfile`
-3. Bij *Base Directory* → laat staan: `/`
-4. Save
-
-**smartpowerdeals-storefront**:
-1. Open de app in Coolify → tabblad **Configuration → Build**
-2. Bij *Dockerfile Location* → vul in: `/apps/storefront/Dockerfile`
-3. Bij *Base Directory* → laat staan: `/`
-4. Save
-
-### 3. MinIO custom domain `files.smartpowerdeals.nl`
-
-De MinIO service heeft nu een tijdelijke sslip.io domain. Wijs hem toe aan `files.smartpowerdeals.nl`:
-
-1. Open de **smartpowerdeals-minio** service in Coolify
-2. Onder *Domains* (of *Magic env vars*) — zet de FQDN voor port 9000 (de S3 API):
-   `https://files.smartpowerdeals.nl`
-3. Save → de service genereert nieuwe Traefik labels
-
-(Je kunt later ook de MinIO console (`SERVICE_FQDN_MINIO_CONSOLE_9001`) op een eigen subdomein zetten zoals `console.files.smartpowerdeals.nl`, optioneel.)
-
-## Deploy-volgorde (eerste keer)
-
-Volg deze volgorde — backend MOET als eerste live, want hij genereert de publishable key die de storefront nodig heeft tijdens de build.
-
-```
-1. DNS records aan         (stap 1 hierboven)
-2. Dockerfile locations    (stap 2)
-3. MinIO domain            (stap 3)
-4. Deploy MinIO            (Coolify UI → smartpowerdeals-minio → Deploy)
-5. Deploy backend          (Coolify UI → smartpowerdeals-backend → Deploy)
-   ↳ run migrations + seed in admin
-   ↳ create admin user via Coolify terminal:
-     `pnpm exec medusa user --email <jij>@smartpowerdeals.nl --password <kies>`
-   ↳ Pak de publishable key:
-     SSH → in postgres container:
-     `psql -U medusa -d medusa -t -c "SELECT token FROM api_key WHERE type='publishable';"`
-6. Update storefront env var
-   NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY = <key uit stap 5>
-7. Deploy storefront
-8. Update Mollie webhook URL in dashboard:
-   https://app.smartpowerdeals.nl/store/payment/mollie/webhook
+```sh
+pnpm --filter @dtc/backend test:unit
+pnpm --filter @dtc/backend exec tsc --noEmit
+pnpm --filter @dtc/storefront exec tsc --noEmit
+pnpm --filter @dtc/backend build
+pnpm --filter @dtc/storefront build
 ```
 
-## Productie-secrets
+## Mollie
 
-Alle secrets zijn al ingesteld als env vars op de Coolify-apps en lokaal opgeslagen in `.secrets.local` (gitignored). Backup deze file ergens veilig.
+Gebruik runtimevariabelen op de backend. Bewaar sleutels uitsluitend in de daarvoor bestemde geheime configuratie.
 
-## Hercaptcha / migrations bij elke deploy
+- `MOLLIE_API_KEY` bepaalt de modus. Gebruik voor tests een aparte testomgeving.
+- `MOLLIE_REDIRECT_URL` is in productie `https://smartpowerdeals.nl/order/mollie-return`. De storefront voegt de landcode toe.
+- `MOLLIE_WEBHOOK_URL` is in productie `https://app.smartpowerdeals.nl/hooks/mollie`. De backend geeft de URL per betaling mee. Deze route vereist geen Store API-key. De handler vraagt de betaling opnieuw op bij Mollie en vergelijkt die met de Medusa-sessie.
 
-Het backend Dockerfile draait `medusa db:migrate` automatisch bij elke container start, dus nieuwe migraties komen vanzelf mee bij een redeploy.
+## Uitrol en controle
 
-## Live → switch Mollie naar production
+Bij handmatige uitrol komt de backend eerst. De container voert bij het starten migraties uit. Draai geen seed op productie. Controleer hierna de storefront met de juiste publieke backend-URL en publishable key tijdens de build. Controleer de interne backend-URL bij runtime.
 
-Als je live gaat:
-1. Mollie dashboard → vraag live API key op (`live_xxxxx`)
-2. Update env var `MOLLIE_API_KEY` op de backend → redeploy
-3. Update Mollie webhook URL als nodig
+```sh
+curl -fsS https://app.smartpowerdeals.nl/health
+curl -fsS https://smartpowerdeals.nl/api/health
+curl -fsSL -o /dev/null https://www.smartpowerdeals.nl/
+curl -fsS https://files.smartpowerdeals.nl/minio/health/live
+```
+
+Controleer ook een productpagina, afbeelding en winkelmand. Leg de geslaagde commit per app vast. Bij problemen met de release kun je terug naar de vorige compatibele image. Controleer eerst migraties en openstaande betalingen. Een image-rollback draait databasemigraties niet terug.

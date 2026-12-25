@@ -1,0 +1,72 @@
+# Coolify staging only. Do not mount production volumes or publish database ports.
+services:
+  stage-db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: spd_stage
+      POSTGRES_USER: spd_stage
+      POSTGRES_PASSWORD: ${SERVICE_PASSWORD_STAGEPG}
+    volumes:
+      - stage-pg:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "spd_stage", "-d", "spd_stage"]
+      interval: 5s
+      timeout: 4s
+      retries: 20
+
+  stage-redis:
+    image: redis:7-alpine
+    environment:
+      REDISCLI_AUTH: ${SERVICE_PASSWORD_STAGEREDIS}
+    command: ["redis-server", "--requirepass", "${SERVICE_PASSWORD_STAGEREDIS}", "--appendonly", "yes"]
+    volumes:
+      - stage-redis:/data
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli ping | grep -qx PONG"]
+      interval: 5s
+      timeout: 4s
+      retries: 20
+
+  stage-mail:
+    image: axllent/mailpit:v1.27
+    environment:
+      MP_MAX_MESSAGES: "50"
+
+  stage-api:
+    build:
+      context: .
+      dockerfile: apps/backend/Dockerfile
+    depends_on:
+      stage-db:
+        condition: service_healthy
+      stage-redis:
+        condition: service_healthy
+    environment:
+      SPD_STAGING: "true"
+      DATABASE_URL: postgres://spd_stage:${SERVICE_PASSWORD_STAGEPG}@stage-db:5432/spd_stage?ssl_mode=disable
+      REDIS_URL: redis://:${SERVICE_PASSWORD_STAGEREDIS}@stage-redis:6379/0
+      JWT_SECRET: ${SERVICE_PASSWORD_64_STAGEJWT}
+      COOKIE_SECRET: ${SERVICE_PASSWORD_64_STAGECOOKIE}
+      MOLLIE_API_KEY: ${STAGING_MOLLIE_TEST_KEY}
+      MOLLIE_WEBHOOK_URL: ${STAGE_API_ORIGIN}/hooks/mollie
+      MOLLIE_REDIRECT_URL: ${STAGE_SHOP_ORIGIN}/nl/order/mollie-return
+      STORE_CORS: ${STAGE_SHOP_ORIGIN}
+      AUTH_CORS: ${STAGE_SHOP_ORIGIN}
+      ADMIN_CORS: ${STAGE_API_ORIGIN}
+      SMTP_HOST: stage-mail
+      SMTP_PORT: "1025"
+      SMTP_FROM: staging@example.invalid
+    expose:
+      - "9000"
+    labels:
+      - traefik.enable=true
+      - traefik.http.routers.spd-stage-api.rule=Host(`${STAGE_API_HOST}`)
+      - traefik.http.routers.spd-stage-api.entrypoints=https
+      - traefik.http.routers.spd-stage-api.tls=true
+      - traefik.http.routers.spd-stage-api.tls.certresolver=letsencrypt-http
+      - traefik.http.routers.spd-stage-api.service=spd-stage-api
+      - traefik.http.services.spd-stage-api.loadbalancer.server.port=9000
+
+volumes:
+  stage-pg:
+  stage-redis:

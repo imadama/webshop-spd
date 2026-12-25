@@ -1,4 +1,4 @@
-const { loadEnv } = require("@medusajs/utils");
+const { loadEnv } = require("@medusajs/framework/utils");
 loadEnv("test", process.cwd());
 
 module.exports = {
@@ -15,7 +15,7 @@ module.exports = {
   testEnvironment: "node",
   moduleFileExtensions: ["js", "ts", "json"],
   modulePathIgnorePatterns: ["dist/", "<rootDir>/.medusa/"],
-  setupFiles: ["./integration-tests/setup.js"],
+  setupFiles: process.env.TEST_TYPE === "unit" ? [] : ["./integration-tests/setup.js"],
 };
 
 if (process.env.TEST_TYPE === "integration:http") {

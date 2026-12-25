@@ -3,9 +3,27 @@ import { loadEnv, defineConfig, Modules } from "@medusajs/framework/utils"
 loadEnv(process.env.NODE_ENV || "development", process.cwd())
 
 const REDIS_URL = process.env.REDIS_URL
+const staging = process.env.SPD_STAGING === "true"
+if (staging) {
+  const db = new URL(process.env.DATABASE_URL || "")
+  if (
+    db.hostname !== "stage-db" ||
+    db.pathname !== "/spd_stage" ||
+    new URL(REDIS_URL || "").hostname !== "stage-redis" ||
+    !process.env.MOLLIE_API_KEY?.startsWith("test_") ||
+    !process.env.JWT_SECRET ||
+    !process.env.COOKIE_SECRET ||
+    process.env.SMTP_HOST !== "stage-mail"
+  ) {
+    throw new Error("Staging requires isolated services and a Mollie test key")
+  }
+}
 
 module.exports = defineConfig({
   projectConfig: {
+    ...(staging
+      ? { databaseDriverOptions: { connection: { ssl: false } } }
+      : {}),
     databaseUrl: process.env.DATABASE_URL,
     redisUrl: REDIS_URL,
     http: {
@@ -17,6 +35,7 @@ module.exports = defineConfig({
     },
   },
   admin: {
+    disable: staging,
     maxUploadFileSize: 5 * 1024 * 1024,
   },
   modules: {
@@ -34,28 +53,41 @@ module.exports = defineConfig({
       // `redis: { url }` in 2.14. Revisit when warning becomes an error.
       options: { redis: { url: REDIS_URL } },
     },
-    [Modules.FILE]: {
-      resolve: "@medusajs/medusa/file",
-      options: {
-        providers: [
-          {
-            resolve: "@medusajs/file-s3",
-            id: "s3",
-            options: {
-              file_url: process.env.S3_FILE_URL,
-              access_key_id: process.env.S3_ACCESS_KEY_ID,
-              secret_access_key: process.env.S3_SECRET_ACCESS_KEY,
-              region: process.env.S3_REGION,
-              bucket: process.env.S3_BUCKET,
-              endpoint: process.env.S3_ENDPOINT,
-              additional_client_config: {
-                forcePathStyle: true,
+    [Modules.FILE]: staging
+      ? {
+          resolve: "@medusajs/medusa/file",
+          options: {
+            providers: [
+              {
+                resolve: "@medusajs/medusa/file-local",
+                id: "local",
+                options: {},
               },
-            },
+            ],
           },
-        ],
-      },
-    },
+        }
+      : {
+          resolve: "@medusajs/medusa/file",
+          options: {
+            providers: [
+              {
+                resolve: "@medusajs/file-s3",
+                id: "s3",
+                options: {
+                  file_url: process.env.S3_FILE_URL,
+                  access_key_id: process.env.S3_ACCESS_KEY_ID,
+                  secret_access_key: process.env.S3_SECRET_ACCESS_KEY,
+                  region: process.env.S3_REGION,
+                  bucket: process.env.S3_BUCKET,
+                  endpoint: process.env.S3_ENDPOINT,
+                  additional_client_config: {
+                    forcePathStyle: true,
+                  },
+                },
+              },
+            ],
+          },
+        },
     [Modules.PAYMENT]: {
       resolve: "@medusajs/medusa/payment",
       options: {

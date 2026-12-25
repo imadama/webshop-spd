@@ -418,7 +418,7 @@ export async function placeOrder(cartId?: string) {
     const orderCacheTag = await getCacheTag("orders")
     revalidateTag(orderCacheTag)
 
-    removeCartId()
+    await removeCartId()
     redirect(`/${countryCode}/order/${cartRes?.order.id}/confirmed`)
   }
 
@@ -470,4 +470,25 @@ export async function listCartOptions() {
     headers,
     cache: "force-cache",
   })
+}
+
+
+// Only complete the current browser's Mollie cart, never a manual/test payment.
+export async function completeMollieOrder() {
+  const id = await getCartId()
+  if (!id) return "unconfirmed"
+  const { cart } = await sdk.client.fetch<HttpTypes.StoreCartResponse>(
+    `/store/carts/${id}`,
+    {
+      query: { fields: "id,*payment_collection.payment_sessions" },
+      headers: await getAuthHeaders(),
+      cache: "no-store",
+    },
+  )
+  const sessions = cart.payment_collection?.payment_sessions ?? []
+  if (sessions.length !== 1 || sessions[0].provider_id !== "pp_mollie_mollie") {
+    return "unconfirmed"
+  }
+  await placeOrder(id)
+  return "unconfirmed"
 }

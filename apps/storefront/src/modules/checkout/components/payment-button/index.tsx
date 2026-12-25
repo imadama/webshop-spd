@@ -1,7 +1,7 @@
 "use client"
 
 import { isManual, isMollie, isStripeLike } from "@lib/constants"
-import { placeOrder } from "@lib/data/cart"
+import { initiatePaymentSession, placeOrder } from "@lib/data/cart"
 import { HttpTypes } from "@medusajs/types"
 import { Button } from "@modules/common/components/ui"
 import { useElements, useStripe } from "@stripe/react-stripe-js"
@@ -174,22 +174,43 @@ const MolliePaymentButton = ({
   const session = cart.payment_collection?.payment_sessions?.find((s) =>
     s.provider_id?.startsWith("pp_mollie_"),
   )
-  const checkoutUrl = (session?.data as Record<string, unknown> | undefined)
-    ?.checkout_url as string | undefined
-
-  const handlePayment = () => {
-    if (!checkoutUrl) {
-      setErrorMessage("Geen betaal-URL beschikbaar. Probeer het opnieuw.")
-      return
-    }
+  const handlePayment = async () => {
+    if (!session || submitting) return
     setSubmitting(true)
-    window.location.href = checkoutUrl
+    setErrorMessage(null)
+    try {
+      // Never send a customer to a legacy checkout with a scaled-down amount.
+      let current = session
+      if (
+        session.data?.expected_value !== cart.total.toFixed(2) ||
+        session.data?.expected_currency !== cart.currency_code.toUpperCase()
+      ) {
+        const { payment_collection } = await initiatePaymentSession(cart, {
+          provider_id: session.provider_id,
+        })
+        const fresh = payment_collection.payment_sessions?.find(
+          (item) => item.provider_id === session.provider_id && item.status === "pending",
+        )
+        if (!fresh) throw new Error()
+        current = fresh
+      }
+      const url = current.data?.checkout_url
+      if (
+        typeof url !== "string" ||
+        current.data?.expected_value !== cart.total.toFixed(2) ||
+        current.data?.expected_currency !== cart.currency_code.toUpperCase()
+      ) throw new Error()
+      window.location.assign(url)
+    } catch {
+      setErrorMessage("Controleer je winkelwagen en kies opnieuw een betaalmethode.")
+      setSubmitting(false)
+    }
   }
 
   return (
     <>
       <Button
-        disabled={notReady || !checkoutUrl}
+        disabled={notReady || !session || submitting}
         isLoading={submitting}
         onClick={handlePayment}
         size="large"
