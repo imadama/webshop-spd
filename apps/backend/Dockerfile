@@ -32,10 +32,14 @@ FROM base AS runner
 WORKDIR /app
 ENV NODE_ENV=production
 
-# medusa build emits a self-contained server bundle in .medusa/server which
-# has its own package.json with the `start` and `db:migrate` scripts wired up.
+# Resolve runtime dependencies from the same workspace lockfile as the build.
+# Installing the generated package in isolation can mix incompatible Medusa versions.
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml .npmrc ./
+COPY apps/backend/package.json ./apps/backend/
+COPY apps/storefront/package.json ./apps/storefront/
+RUN pnpm --filter @dtc/backend install --frozen-lockfile --prod --ignore-scripts
+WORKDIR /app/apps/backend
 COPY --from=build /app/apps/backend/.medusa/server ./
-RUN pnpm install --prod --ignore-scripts
 
 HEALTHCHECK --interval=30s --timeout=5s --start-period=60s --retries=5 \
   CMD curl -fsS http://127.0.0.1:9000/health || exit 1
