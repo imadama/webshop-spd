@@ -47,8 +47,8 @@ const MobileActions: React.FC<MobileActionsProps> = ({
     }
     const { variantPrice, cheapestPrice } = price
 
-    return variantPrice || cheapestPrice || null
-  }, [price])
+    return variant ? variantPrice : cheapestPrice
+  }, [price, variant])
 
   const isSimple = isSimpleProduct(product)
 
@@ -59,7 +59,7 @@ const MobileActions: React.FC<MobileActionsProps> = ({
           "small:hidden inset-x-0 bottom-0 fixed z-50 spd-mobile-product-bar",
           {
             "pointer-events-none": !show,
-          },
+          }
         )}
       >
         <Transition
@@ -117,7 +117,7 @@ const MobileActions: React.FC<MobileActionsProps> = ({
                     <span>
                       {variant
                         ? Object.values(options).join(" / ")
-                        : "Kies een uitvoering"}
+                        : "Uitvoering"}
                     </span>
                     <ChevronDown />
                   </div>
@@ -125,17 +125,25 @@ const MobileActions: React.FC<MobileActionsProps> = ({
               )}
               <button
                 onClick={handleAddToCart}
-                disabled={!inStock || !variant || isAdding || optionsDisabled}
+                disabled={
+                  !selectedPrice ||
+                  !inStock ||
+                  !variant ||
+                  isAdding ||
+                  optionsDisabled
+                }
                 data-testid="mobile-cart-button"
                 className="spd-button spd-add-button"
               >
                 {isAdding
                   ? "Toevoegen..."
                   : !variant
-                    ? "Kies variant"
-                    : !inStock
-                      ? "Niet op voorraad"
-                      : "In winkelwagen"}
+                  ? "Kies variant"
+                  : !selectedPrice
+                  ? "Geen prijs"
+                  : !inStock
+                  ? "Niet op voorraad"
+                  : "In winkelwagen"}
               </button>
             </div>
           </div>
@@ -180,7 +188,7 @@ const MobileActions: React.FC<MobileActionsProps> = ({
                       <X />
                     </button>
                   </div>
-                  <div className="bg-white px-6 py-12">
+                  <div className="bg-white px-6 pt-6 pb-8 max-h-[75dvh] overflow-y-auto">
                     {(product.variants?.length ?? 0) > 1 && (
                       <div className="flex flex-col gap-y-6">
                         {(product.options || []).map((option) => {
@@ -198,6 +206,13 @@ const MobileActions: React.FC<MobileActionsProps> = ({
                         })}
                       </div>
                     )}
+                    <Button
+                      type="button"
+                      className="w-full mt-6"
+                      onClick={close}
+                    >
+                      Terug naar product
+                    </Button>
                   </div>
                 </Dialog.Panel>
               </Transition.Child>

@@ -4,6 +4,9 @@ import "styles/globals.css"
 import "styles/storefront.css"
 
 export const metadata: Metadata = {
+  robots: new URL(getBaseURL()).hostname.endsWith(".sslip.io")
+    ? { index: false, follow: false }
+    : undefined,
   metadataBase: new URL(getBaseURL()),
   title: {
     default: "SmartPowerDeals",

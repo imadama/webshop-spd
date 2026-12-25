@@ -1,4 +1,4 @@
-import Image from "next/image"
+import Image from "@modules/common/components/catalog-image"
 import { clx } from "@modules/common/components/ui"
 import PlaceholderImage from "@modules/common/icons/placeholder-image"
 type Props = {

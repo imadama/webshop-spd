@@ -1,4 +1,4 @@
-import Image from "next/image"
+import Image from "@modules/common/components/catalog-image"
 import { ArrowRight } from "@medusajs/icons"
 import { HttpTypes } from "@medusajs/types"
 import {

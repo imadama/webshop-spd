@@ -14,6 +14,12 @@ export default function ProductPrice({
     variantId: variant?.id,
   })
 
+  const range =
+    new Set(
+      product.variants
+        ?.map((v) => v.calculated_price?.calculated_amount)
+        .filter((v) => v != null)
+    ).size > 1
   const selectedPrice = variant ? variantPrice : cheapestPrice
 
   if (!selectedPrice) {
@@ -25,9 +31,11 @@ export default function ProductPrice({
   }
 
   return (
-    <div className="spd-product-price">
+    <div className="spd-product-price" aria-live="polite">
       <div className="flex items-baseline gap-3">
-        {!variant && <span className="text-sm text-grey-50">Vanaf</span>}
+        {!variant && range && (
+          <span className="text-sm text-grey-50">Vanaf</span>
+        )}
         <span
           className={clx("text-3xl font-bold", {
             "text-red-600": selectedPrice.price_type === "sale",

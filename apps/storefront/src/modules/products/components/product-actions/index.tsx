@@ -3,7 +3,7 @@
 import { addToCart } from "@lib/data/cart"
 import { useIntersection } from "@lib/hooks/use-in-view"
 import { HttpTypes } from "@medusajs/types"
-import { Button } from "@modules/common/components/ui"
+import { hasPrice as variantHasPrice } from "@lib/util/get-product-price"
 import Divider from "@modules/common/components/divider"
 import OptionSelect from "@modules/products/components/product-actions/option-select"
 import { isEqual } from "lodash"
@@ -21,7 +21,7 @@ type ProductActionsProps = {
 }
 
 const optionsAsKeymap = (
-  variantOptions: HttpTypes.StoreProductVariant["options"] | undefined,
+  variantOptions: HttpTypes.StoreProductVariant["options"] | undefined
 ) => {
   return (
     variantOptions?.reduce((acc: Record<string, string>, varopt) => {
@@ -43,10 +43,10 @@ export default function ProductActions({
     () => {
       const initial =
         product.variants?.find(
-          (variant) => variant.id === searchParams.get("v_id"),
+          (variant) => variant.id === searchParams.get("v_id")
         ) ?? (product.variants?.length === 1 ? product.variants[0] : undefined)
       return optionsAsKeymap(initial?.options) ?? {}
-    },
+    }
   )
   const [isAdding, setIsAdding] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -88,6 +88,7 @@ export default function ProductActions({
   }, [product.variants, options])
 
   useEffect(() => {
+    if (product.variants?.length === 1 && !searchParams.has("v_id")) return
     const params = new URLSearchParams(searchParams.toString())
     const value = isValidVariant ? selectedVariant?.id : null
 
@@ -130,13 +131,15 @@ export default function ProductActions({
     return false
   }, [selectedVariant])
 
+  const hasPrice = variantHasPrice(selectedVariant)
   const actionsRef = useRef<HTMLDivElement>(null)
 
   const inView = useIntersection(actionsRef, "0px")
 
   // add the selected variant to the cart
   const handleAddToCart = async () => {
-    if (!selectedVariant?.id) return null
+    if (!selectedVariant?.id || !hasPrice || isAdding || !inStock || disabled)
+      return null
 
     setError(null)
     setIsAdding(true)
@@ -151,7 +154,7 @@ export default function ProductActions({
       setError(
         error instanceof Error
           ? error.message
-          : "Toevoegen is niet gelukt. Probeer het opnieuw.",
+          : "Toevoegen is niet gelukt. Probeer het opnieuw."
       )
     } finally {
       setIsAdding(false)
@@ -188,6 +191,7 @@ export default function ProductActions({
         <button
           onClick={handleAddToCart}
           disabled={
+            !hasPrice ||
             !inStock ||
             !selectedVariant ||
             !!disabled ||
@@ -223,6 +227,8 @@ export default function ProductActions({
             </span>
           ) : !selectedVariant ? (
             "Kies een variant"
+          ) : !hasPrice ? (
+            "Prijs niet beschikbaar"
           ) : !inStock || !isValidVariant ? (
             "Niet op voorraad"
           ) : (

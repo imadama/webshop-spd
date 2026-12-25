@@ -11,7 +11,7 @@ import LocalizedClientLink from "@modules/common/components/localized-client-lin
 import ImageGallery from "@modules/products/components/image-gallery"
 import RelatedProducts from "@modules/products/components/related-products"
 import SkeletonRelatedProducts from "@modules/skeletons/templates/skeleton-related-products"
-import ProductActionsWrapper from "./product-actions-wrapper"
+import ProductActions from "@modules/products/components/product-actions"
 
 type Props = {
   product: HttpTypes.StoreProduct
@@ -74,7 +74,7 @@ export default function ProductTemplate({
                 />
               }
             >
-              <ProductActionsWrapper id={product.id} region={region} />
+              <ProductActions product={product} region={region} />
             </Suspense>
           </div>
           <div className="spd-product-support">
