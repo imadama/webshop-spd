@@ -47,7 +47,10 @@ export default async function stagingCatalog({
   );
   if (!pending.length) return console.log("STAGING_CREATED 0");
   const names = [...new Set(pending.map((r) => r.category))];
-  const categories = await service.listProductCategories({ name: names });
+  const categories = await service.listProductCategories(
+    {},
+    { take: 100, select: ["id", "name", "handle"] }
+  );
   const missing = names.filter(
     (name) => !categories.some((c) => c.name === name)
   );
@@ -58,7 +61,10 @@ export default async function stagingCatalog({
       },
     });
   }
-  const available = await service.listProductCategories({ name: names });
+  const available = await service.listProductCategories(
+    {},
+    { take: 100, select: ["id", "name", "handle"] }
+  );
   const { result } = await createProductsWorkflow(container).run({
     input: {
       products: pending.map((row) => ({
