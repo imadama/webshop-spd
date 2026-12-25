@@ -13,10 +13,11 @@ Controleer vóór een wijziging de namen en UUID's. Deze waarden zijn op 25 dece
 | smartpowerdeals-storefront | `d8ow0ss4o4skggsw8cokwgkk` | `/apps/storefront/Dockerfile`, poort 8000 |
 | smartpowerdeals-minio | `g0ggs00s4wwcg0oko4cc8wc8` | S3 via files.smartpowerdeals.nl |
 | spd-postgres | `xk40g0okscokk0g00wwgkoos` | Database medusa |
+| spd-redis | `uw2sukwkbhmcgxy0ad2iaruh` | Privé, poort 6379, AOF en noeviction |
 
 Beide apps gebruiken de repository `imadama/webshop-spd` met de repositoryroot als buildcontext. Coolify staat op ‘Deploy on push (webhooks)’ voor `main`. Een push kan dus beide apps uitrollen. Controleer de webhookaflevering en de commit per app in Deployment Logs voordat je handmatig opnieuw deployt.
 
-De backend heeft een `REDIS_URL`. Redis staat niet als afzonderlijke resource in dit project. Controleer vanuit de backend of de geconfigureerde Redis bereikbaar is met een geauthenticeerde PING. Houd het adres en wachtwoord uit logs. Maak geen tweede Redis aan zonder de bestaande verbinding te controleren.
+De productievariabele `REDIS_URL` verwijst naar de eigen spd-redis. Controleer vóór de eerste omschakeling de actieve en wachtende taken op de oude gedeelde Redis. Laat de gedeelde gegevens intact. Controleer na de uitrol de hostnaam, een geauthenticeerde PING en de verwerking van achtergrondtaken vanuit de nieuwe backend. Houd de verbindingsgegevens uit logs.
 
 ## Voor een release
 
@@ -38,7 +39,7 @@ pnpm --filter @dtc/storefront build
 
 Gebruik runtimevariabelen op de backend. Bewaar sleutels uitsluitend in de daarvoor bestemde geheime configuratie.
 
-- `MOLLIE_API_KEY` bepaalt de modus. Gebruik voor tests een aparte testomgeving.
+- `MOLLIE_API_KEY` bepaalt de modus. Gebruik voor tests een aparte testomgeving. Controleer vóór productie in Mollie of het gekoppelde websiteprofiel van de livesleutel daadwerkelijk smartpowerdeals.nl vermeldt. De sleutelnaam alleen is onvoldoende.
 - `MOLLIE_REDIRECT_URL` is in productie `https://smartpowerdeals.nl/order/mollie-return`. De storefront voegt de landcode toe.
 - `MOLLIE_WEBHOOK_URL` is in productie `https://app.smartpowerdeals.nl/hooks/mollie`. De backend geeft de URL per betaling mee. Deze route vereist geen Store API-key. De handler vraagt de betaling opnieuw op bij Mollie en vergelijkt die met de Medusa-sessie.
 

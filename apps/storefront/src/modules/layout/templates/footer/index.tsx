@@ -21,6 +21,13 @@ export default async function Footer() {
               <br />
               Vind de laadoplossing die bij je past.
             </p>
+            <p>
+              SmartPowerDeals is onderdeel van ByIMIL.
+              <br />
+              KvK 92124232
+              <br />
+              Btw-id NL004937962B32
+            </p>
           </div>
           <div>
             <h2>Het assortiment</h2>
@@ -52,11 +59,14 @@ export default async function Footer() {
                   info@smartpowerdeals.nl <ArrowRight aria-hidden="true" />
                 </a>
               </li>
+              <li>
+                <a href="tel:+31853697127">085 369 71 27</a>
+              </li>
             </ul>
             <p>
               Vragen over een product, je bestelling
               <br />
-              of een retour? Mail ons gerust.
+              of een retour? Bel of mail ons gerust.
             </p>
           </div>
         </div>
