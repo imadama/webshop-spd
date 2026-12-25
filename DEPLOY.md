@@ -61,3 +61,16 @@ curl -fsS https://files.smartpowerdeals.nl/minio/health/live
 ```
 
 Controleer ook een productpagina, afbeelding en winkelmand. Leg de geslaagde commit per app vast. Bij problemen met de release kun je terug naar de vorige compatibele image. Controleer eerst migraties en openstaande betalingen. Een image-rollback draait databasemigraties niet terug.
+
+## Externe back-ups voorbereiden
+
+De back-up van de productiedatabase staat lokaal. Controleer eerst een afzonderlijke privébestemming buiten de Coolify-host. Gebruik geen openbare productopslag.
+
+1. Open in Coolify **Storage** en voeg de private S3-bestemming toe. Gebruik een eigen bucket met geblokkeerde publieke toegang, een HTTPS-endpoint en versleuteling bij opslag. Vul de toegangsgegevens alleen in Coolify in.
+2. Valideer de verbinding. Test met een afzonderlijke testdatabase zonder klantgegevens. Controleer dat een opgeslagen dump zonder aanmelding niet leesbaar is en vergelijk de SHA-256-controlesom voor en na terughalen.
+3. Herstel de teruggehaalde testdump met het script hierboven. Controleer de uitvoer en de vrije ruimte. Bij een mislukte controle blijft het bestaande schema intact.
+4. Koppel pas bij de afgesproken productieomschakeling de gevalideerde bestemming aan het dagelijkse schema van spd-postgres. Houd de lokale kopieën aan. Controleer bij de eerste uitvoering zowel de lokale als de externe status en test periodiek herstel vanaf de externe opslag.
+
+## Stagingcontrole webshop
+
+Voer vanuit de repository `node scripts/check-staging-storefront.mjs` uit met `NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY` van staging. Wacht tot de nieuwe container gezond is en de vorige container is gestopt. Controleer in Mailpit per betaalde testorder dat precies één bevestiging is ontvangen en dat het ordernummer en het volledige bedrag in zowel HTML als tekst kloppen.
