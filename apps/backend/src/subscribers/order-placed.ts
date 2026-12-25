@@ -9,7 +9,8 @@ export default async function orderPlacedHandler({
   const notificationModule = container.resolve(Modules.NOTIFICATION)
 
   const order = await orderModule.retrieveOrder(event.data.id, {
-    relations: ["items", "shipping_address"],
+    // Medusa only computes totals when they are explicitly selected.
+    select: ["id", "email", "display_id", "currency_code", "total"],
   })
 
   if (!order.email) {
@@ -23,7 +24,7 @@ export default async function orderPlacedHandler({
     data: {
       order_id: order.id,
       display_id: order.display_id,
-      total: order.total,
+      total: order.total == null ? null : Number(order.total),
       currency_code: order.currency_code,
     },
   })

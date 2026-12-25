@@ -113,17 +113,21 @@ class SmtpNotificationService extends AbstractNotificationProviderService {
 
   private orderPlaced(data: Record<string, unknown>) {
     const orderNumber = data.display_id ?? data.order_id ?? ""
-    const total = data.total ?? ""
+    if (typeof data.total !== "number" || !Number.isFinite(data.total) || data.total < 0) {
+      throw new Error("Missing or invalid order total")
+    }
     const currency = (data.currency_code as string)?.toUpperCase() ?? "EUR"
 
+    const total = new Intl.NumberFormat("nl-NL", { style: "currency", currency })
+      .format(data.total).replace(/\u00a0/g, " ")
     const subject = `Bedankt voor je bestelling${orderNumber ? ` #${orderNumber}` : ""} bij SmartPowerDeals`
-    const text = `Hoi! We hebben je bestelling ontvangen${orderNumber ? ` (#${orderNumber})` : ""}.\n\nTotaal: ${total} ${currency}\n\nWe nemen je bestelling zo snel mogelijk in productie. Je krijgt bericht zodra deze onderweg is.\n\n— SmartPowerDeals`
+    const text = `Hoi! We hebben je bestelling ontvangen${orderNumber ? ` (#${orderNumber})` : ""}.\n\nTotaal: ${total}\n\nWe gaan je bestelling verwerken. Heb je vragen? Mail info@smartpowerdeals.nl of bel 085 369 71 27.\n\n— SmartPowerDeals`
     const html = `
       <div style="font-family:system-ui,sans-serif;max-width:560px;margin:0 auto;color:#111">
         <h1 style="margin-bottom:8px">Bedankt voor je bestelling 🎉</h1>
         <p>We hebben je bestelling${orderNumber ? ` <strong>#${orderNumber}</strong>` : ""} goed ontvangen.</p>
-        <p><strong>Totaal:</strong> ${total} ${currency}</p>
-        <p>We nemen je bestelling zo snel mogelijk in productie. Je krijgt bericht zodra deze onderweg is.</p>
+        <p><strong>Totaal:</strong> ${total}</p>
+        <p>We gaan je bestelling verwerken. Heb je vragen? Mail info@smartpowerdeals.nl of bel 085 369 71 27.</p>
         <p style="margin-top:24px;color:#666">— SmartPowerDeals</p>
       </div>
     `
